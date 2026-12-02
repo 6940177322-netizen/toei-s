@@ -41,7 +41,7 @@ if "passage_data" not in st.session_state:
 
 #--------------------------------------------------------
 #part ใส่คำ
-st.title(" Vocabulary Quiz Generator📚") 
+st.title("Vocabulary Quiz Generator📚") 
 st.write("made by Pitranaree Kiitwanitchawat")      
 st.header("Enter your vocabulary🔽")    
 
@@ -100,6 +100,7 @@ if st.session_state.words:
                     "word": "success",
                     "part_of_speech": "Noun",
                     "other_parts_of_speech": ["adjective: successful", "verb: succeed"],
+                    "other_forms": ["past: succeeded", "past participle: succeeded", "present participle: succeeding"],
                     "thai_meaning": "ความสำเร็จ",
                     "example":" Success requires hard work."
                 }}
@@ -231,8 +232,6 @@ if data is not None and "vocabulary" in data:
         import html
 
         passage = passage_data["passage"]
-
-        # Highlight vocabulary words
         highlighted_passage = html.escape(passage)
 
         vocab_list = [vocab["word"] for vocab in data["vocabulary"]]
@@ -254,11 +253,6 @@ if data is not None and "vocabulary" in data:
 
         st.markdown(f"**Thai translation of Passage:** {passage_data['thai_translation']}")
         st.markdown(f"**Explanation:** {passage_data['explanation']}")
-    
-    
-    
-    
-    
     #--------------------------------------------------------
     #part reset
 def reset():
