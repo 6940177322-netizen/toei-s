@@ -113,6 +113,7 @@ if st.session_state.words:
         4. Provide answer key at the end
         5. write the Q all in English
         6. other parts of speech should have many as possible
+        7. if the word is a verb, provide the other forms of the verb (past, past participle, present participle)
         """
         with st.spinner("We are preparing your quiz...."):
                 try:
