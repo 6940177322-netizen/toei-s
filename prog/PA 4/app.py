@@ -34,13 +34,16 @@ if "user_answers" not in st.session_state:
     
 if "checked" not in st.session_state:
     st.session_state.checked = {}
+    
+if "passage_data" not in st.session_state:
+    st.session_state.passage_data = None
 
 
 #--------------------------------------------------------
 #part ใส่คำ
-st.title(" Vocabulary Quiz Generator") 
+st.title(" Vocabulary Quiz Generator📚") 
 st.write("made by Pitranaree Kiitwanitchawat")      
-st.header("Enter your vocabulary")    
+st.header("Enter your vocabulary🔽")    
 
 with st.form("vocabulary_form"):
     vocabulary = st.text_area(
@@ -72,13 +75,13 @@ if submit:
         
 if st.session_state.words:
     if st.button("Generate Quiz"):
-        words =vocabulary.split(",")
         invalid_words = []
         for word in st.session_state.words:
             if not check_word(word):
                 invalid_words.append(word)
         if invalid_words:
             st.error(f"The following words are not valid English words: {', '.join(invalid_words)}")
+            st.stop()
         prompt = f""" 
             Create English fill in the blank questions using these vocab
         {st.session_state.words}
@@ -96,6 +99,7 @@ if st.session_state.words:
                 {{
                     "word": "success",
                     "part_of_speech": "Noun",
+                    "other_parts_of_speech": ["adjective: successful", "verb: succeed"],
                     "thai_meaning": "ความสำเร็จ",
                     "example":" Success requires hard work."
                 }}
@@ -108,6 +112,7 @@ if st.session_state.words:
         3. Make the sentences suitable for English learner
         4. Provide answer key at the end
         5. write the Q all in English
+        6. other parts of speech should have many as possible
         """
         with st.spinner("We are preparing your quiz...."):
                 try:
@@ -134,12 +139,7 @@ else:
 if "quiz_data" in st.session_state:
         data = st.session_state.quiz_data
         st.subheader("Your Vocabulary Quiz")
-        
-        #if "user_answers" not in st.session_state:
-            #st.session_state.user_answers = {}
-            
-        #if "checked" not in st.session_state:
-            #st.session_state.checked = {}
+
         if data is not None and "questions" in data:
             for i, q in enumerate(data["questions"]):   
                 st.write(f'**Question{i+1}**')
@@ -161,10 +161,10 @@ if "quiz_data" in st.session_state:
                     correct_answer = q["answer"].strip().lower()
                 
                     if user_answer == correct_answer:
-                        st.success("Correct!")
+                        st.success("Correct!😁")
                     
                     else:
-                        st.error("Incorrect")
+                        st.error("Incorrect😀")
                         st.write(
                         f"Correct answer: **{q['answer']}**"
                     )
@@ -187,6 +187,78 @@ if data is not None and "vocabulary" in data:
     )
     
     #--------------------------------------------------------
+    #part สร้าง passage สั้น ๆ ให้อ่าน
+if data is not None and "vocabulary" in data:
+    if st.session_state.passage_data is None:
+        vocab_list = [vocab["word"] for vocab in data["vocabulary"]]
+        vocab_str = ", ".join(vocab_list)
+        prompt_passage = f"""
+    Create a short passage using the following vocabulary words: {vocab_str}.
+    The passage should be suitable for English learners and should be around 100-150 words.
+     Provide:
+        1. The passage text in English.
+        2. Thai translation.
+        3. Explanation in Thai with the vocabulary words numbered.
+        4. give the part of speech for each vocabulary word in the explanation.
+    Return only valid json with this structure:
+    {{
+        "passage": "The passage text here.",
+        "thai_translation": "Thai translation of the passage here.",
+        "explanation": "Additional explanation in Thai.",
+    }}
+    """
+        with st.spinner("Generating passage..."):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL,
+                    contents=prompt_passage,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json"
+                    )
+                )
+                passage_data = json.loads(response.text)
+                st.session_state.passage_data = passage_data
+            except Exception as e:
+                st.error(f"Error generating passage: {e}")
+
+    passage_data = st.session_state.passage_data
+#------------------------------------------------------
+#part แสดง passage และ highlight คำศัพท์
+    st.subheader("Short Passage for practice")
+    if passage_data is not None:
+        import re
+        import html
+
+        passage = passage_data["passage"]
+
+        # Highlight vocabulary words
+        highlighted_passage = html.escape(passage)
+
+        vocab_list = [vocab["word"] for vocab in data["vocabulary"]]
+        for word in vocab_list:
+            pattern = re.compile(
+                r'\b(' + re.escape(word) + r')\b',
+                re.IGNORECASE
+            )
+
+            highlighted_passage = pattern.sub(
+                r'<mark style="background-color: #FFF176; color: #333; padding: 2px 4px; border-radius: 4px;">\1</mark>',
+                highlighted_passage
+            )
+
+        st.markdown(
+            highlighted_passage,
+            unsafe_allow_html=True
+        )
+
+        st.markdown(f"**Thai translation of Passage:** {passage_data['thai_translation']}")
+        st.markdown(f"**Explanation:** {passage_data['explanation']}")
+    
+    
+    
+    
+    
+    #--------------------------------------------------------
     #part reset
 def reset():
         st.session_state.words = []
@@ -194,6 +266,7 @@ def reset():
         st.session_state.user_answers = {}
         st.session_state.checked = {}
         st.session_state.vocabulary_input = ""
+        st.session_state.passage_data = None
         
         for key in list(st.session_state.keys()):
             if key.startswith("answer_"):
