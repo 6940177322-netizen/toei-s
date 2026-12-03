@@ -43,7 +43,7 @@ if "passage_data" not in st.session_state:
 #--------------------------------------------------------
 #part ใส่คำ
 st.title("Vocabulary Quiz Generator📚") 
-st.write("made by Pitranaree Kiitwanitchawat")      
+st.write("made by Pitranaree Kittiwanitchawat")      
 st.header("Enter your vocabulary🔽")    
 
 with st.form("vocabulary_form"):
