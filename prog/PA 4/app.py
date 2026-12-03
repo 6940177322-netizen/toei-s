@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import json
+import html
 import requests
 from google import genai
 from google.genai import types
@@ -72,7 +73,6 @@ if submit:
         st.success(f"Vocabulary submitted: {', '.join(words)}")
         
         
-        
 if st.session_state.words:
     if st.button("Generate Quiz"):
         invalid_words = []
@@ -82,6 +82,7 @@ if st.session_state.words:
         if invalid_words:
             st.error(f"The following words are not valid English words: {', '.join(invalid_words)}")
             st.stop()
+            
         prompt = f""" 
             Create English fill in the blank questions using these vocab
         {st.session_state.words}
@@ -91,6 +92,7 @@ if st.session_state.words:
             "questions": [
                 {{
                     "question": "Sentence with one blank ______",
+                    "choice": ["option1", "option2", "option3", "option4", "option5"],
                     "answer": "correct word",
                     "explanation": "Explanation of the answer"
                 }}
@@ -99,10 +101,11 @@ if st.session_state.words:
                 {{
                     "word": "success",
                     "part_of_speech": "Noun",
-                    "other_parts_of_speech": ["adjective: successful", "verb: succeed"],
-                    "other_forms": ["past: succeeded", "past participle: succeeded", "present participle: succeeding"],
                     "thai_meaning": "ความสำเร็จ",
-                    "example":" Success requires hard work."
+                    "example":" Success requires hard work.",
+                    "other_parts_of_speech": ["adjective: successful", "verb: succeed"],
+                    "other_forms": ["past: succeeded", "past participle: succeeded", "present participle: succeeding"]
+                    
                 }}
             ]
             
@@ -145,8 +148,14 @@ if "quiz_data" in st.session_state:
         if data is not None and "questions" in data:
             for i, q in enumerate(data["questions"]):   
                 st.write(f'**Question{i+1}**')
-                st.write(q["question"])
-            
+                st.write(f'{q["question"]}')
+                choices = html.escape(", ".join(q["choice"]))
+                st.markdown(
+                    f'<div style="color: #854d0e; background-color: #fef9c3; '
+                    f'padding: 10px 14px; border-left: 4px solid #eab308; '
+                    f'border-radius: 6px;"><strong>Choices:</strong> {choices}</div>',
+                    unsafe_allow_html=True,
+                )
                 answer = st.text_input(
                     f"your answer for Quiz{i+1}"
             )
@@ -196,12 +205,13 @@ if data is not None and "vocabulary" in data:
         vocab_str = ", ".join(vocab_list)
         prompt_passage = f"""
     Create a short passage using the following vocabulary words: {vocab_str}.
-    The passage should be suitable for English learners and should be around 100-150 words.
+    The passage should be suitable for English learners and should be around 150-300 words.
      Provide:
         1. The passage text in English.
         2. Thai translation.
         3. Explanation in Thai with the vocabulary words numbered.
         4. give the part of speech for each vocabulary word in the explanation.
+        5. try to use all of the given vocabulary words in the passage.
     Return only valid json with this structure:
     {{
         "passage": "The passage text here.",
